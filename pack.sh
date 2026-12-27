@@ -1,13 +1,15 @@
 #!/bin/bash
-# Pack the OxCaml install made by build.sh into a trimmed .tar.zst.
-# Usage: ./pack.sh [output-dir]
+# Pack the OxCaml install made by build.sh into a trimmed .tar.zst, split into
+# parts small enough for git, in a folder named after the OxCaml release.
 set -euo pipefail
 
 SWITCH=5.4.0+ox
-out=$(realpath "${1:-.}")
+here=$(cd "$(dirname "$0")" && pwd)
 export OPAMROOTISOK=1
 release=$(opam list --switch="$SWITCH" --installed --short --columns=version oxcaml-compiler)
 archive=oxcaml-$release-linux-x86_64.tar.zst
+out=$here/$release
+mkdir "$out"
 sw=root/.opam/$SWITCH
 exclude=$(mktemp)
 trap 'rm -f "$exclude"' EXIT
@@ -27,7 +29,10 @@ cd /
 } > "$exclude"
 
 tar --anchored --no-wildcards -X "$exclude" -cf - root/.opam usr/local/bin/opam |
-  zstd -T0 -12 -q -f -o "$out/$archive"
+  zstd -T0 -19 --long=27 -q -o "$out/$archive"
 cd "$out"
 sha256sum "$archive" > SHA256SUMS
+split -b 45M -d "$archive" "$archive."
+rm "$archive"
 cat SHA256SUMS
+ls

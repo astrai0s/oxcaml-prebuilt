@@ -7,17 +7,21 @@ Jane Street or the OxCaml project.
 ## Install
 
 Run as root. The archive unpacks to `/root/.opam` and `/usr/local/bin/opam`. It must stay at that path,
-because the compiler has it built in. Don't unpack it over an existing `/root/.opam`.
+because the compiler has it built in. The script stops if `/root/.opam`
+already exists.
 
 ```sh
-apt-get install -y gcc libc6-dev zstd
-cd "$(mktemp -d)"
-curl -fsSLO https://github.com/astrai0s/oxcaml-prebuilt/releases/download/5.4.0-ox9/oxcaml-5.4.0-ox9-linux-x86_64.tar.zst
-echo "1d60091654942cb1b3401d2a97df15eaf8c4e2339aeba3d5e7d8e5df9a54b882  oxcaml-5.4.0-ox9-linux-x86_64.tar.zst" | sha256sum -c
-tar --zstd -xf oxcaml-5.4.0-ox9-linux-x86_64.tar.zst -C /
+curl -fsSLO https://raw.githubusercontent.com/astrai0s/oxcaml-prebuilt/main/install.sh
+bash install.sh
+ocamlopt -version
+```
+
+The script downloads the parts, checks the SHA-256 of the joined archive, unpacks it and links the
+compiler into `/usr/local/bin`. For packages installed later with opam, run this in each shell:
+
+```sh
 export OPAMROOTISOK=1
 eval $(opam env --switch=5.4.0+ox)
-ocamlopt -version
 ```
 
 To install packages, `opam install` needs network access to `github.com` and `opam.ocaml.org`.
@@ -32,10 +36,11 @@ Left out to save space: bytecode copies of tools that also exist as native code,
 
 ## Rebuild
 
-`build.sh` compiles the current OxCaml release from source, and `pack.sh` creates the archive and its checksum.
+`build.sh` compiles the current OxCaml release from source, and `pack.sh` creates the archive parts and checksum.
+Then update the release, checksum and part list in `install.sh`.
 
 ## Licences and source
 
-- OxCaml: see [LICENSE](LICENSE). The matching source is attached to each release as
-  `oxcaml-<version>-source.tar.gz`, and is also at https://github.com/oxcaml/oxcaml/tree/5.4.0-ox9.
+- OxCaml: see [LICENSE](LICENSE). The matching source is next to the archive, in
+  `5.4.0-ox9/oxcaml-5.4.0-ox9-source.tar.gz`, and is also at https://github.com/oxcaml/oxcaml/tree/5.4.0-ox9.
 - opam: LGPL 2.1 with a linking exception. Source: https://github.com/ocaml/opam/tree/2.6.1.
